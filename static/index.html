@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vehicle Damage Detection & Insurance Cost Estimator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #22c55e;
+      --low: #22c55e;
+      --medium: #f59e0b;
+      --high: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem 1rem; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.1rem; color: var(--accent); }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; }
+    @media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.65rem 0 0.3rem; }
+    input[type="file"], select, input[type="number"], input[type="text"] {
+      width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+    button {
+      flex: 1; min-width: 150px; padding: 0.7rem; border: none; border-radius: 8px;
+      background: var(--accent); color: #0f172a; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: var(--green); }
+    button.secondary:hover { background: #16a34a; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .per-image-row {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 0.6rem; align-items: center;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.55rem 0.75rem; margin-top: 0.5rem; font-size: 0.85rem;
+    }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
+    @media (max-width: 720px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: #0f172a; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid var(--border); }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val { font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem; }
+    .det-item { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
+    .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+    .badge.low, .badge.verified { background: rgba(34,197,94,0.2); color: var(--low); }
+    .badge.medium, .badge.warning { background: rgba(245,158,11,0.2); color: var(--medium); }
+    .badge.high, .badge.failed { background: rgba(239,68,68,0.2); color: var(--high); }
+    .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.85rem; }
+    .preview-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; }
+    .preview-box canvas { width: 100%; border-radius: 6px; display: block; }
+    .preview-caption { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
+    .error { color: #fca5a5; margin-top: 0.75rem; font-size: 0.9rem; }
+    .rc-status-box { margin-top: 0.75rem; padding: 0.75rem; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); font-size: 0.88rem; display: none; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center; z-index: 1000; padding: 1rem;
+    }
+    .modal-card {
+      max-width: 520px; width: 100%; background: var(--card); border: 1px solid var(--medium);
+      border-radius: 12px; padding: 1.5rem; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+    .modal-card h3 { margin: 0 0 0.5rem; color: var(--medium); }
+    .modal-card ul { margin: 0.75rem 0 1rem; padding-left: 1.25rem; color: var(--text); font-size: 0.9rem; }
+    .modal-card li { margin-bottom: 0.35rem; }
+    button.danger { background: #334155; color: var(--text); }
+    button.danger:hover { background: #475569; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Vehicle Damage Detection & Insurance Cost Estimator</h1>
+    <p class="subtitle">Stage 1: RC Verification (Optional/Recommended) &rarr; Stage 2: Multi-Image Damage Analysis (Max 5) &rarr; PDF Insurance Report</p>
+
+    <!-- Stage 1: RC Verification -->
+    <div class="card">
+      <h2>Stage 1: RC Document OCR & Verification</h2>
+      <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div>
+          <label for="rc_image">Upload RC Image (JPEG / PNG / WEBP)</label>
+          <input type="file" id="rc_image" accept="image/*" />
+          <div class="btn-row">
+            <button type="button" id="rcExtractBtn">Extract RC Fields (OCR)</button>
+          </div>
+          <div id="rcErrorBox" class="error"></div>
+        </div>
+        <div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div>
+              <label for="rc_vehicle_number">Vehicle Reg. Number</label>
+              <input type="text" id="rc_vehicle_number" placeholder="e.g. KA20RV2558" />
+            </div>
+            <div>
+              <label for="rc_chassis_number">Chassis Number (17 or last 6)</label>
+              <input type="text" id="rc_chassis_number" placeholder="e.g. PRST73JCEWTCJ1VZP" />
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="rcVerifyBtn" class="secondary">Verify RC Against Database</button>
+          </div>
+          <div id="rcStatusBox" class="rc-status-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage 2: Multi-Image Damage Detection -->
+    <div class="grid">
+      <div class="card">
+        <h2>Stage 2: Damage Detection & Cost Estimation</h2>
+        <form id="predictForm">
+          <label for="images">Vehicle Images (Max 5)</label>
+          <input type="file" id="images" accept="image/*" multiple required />
+          <div id="perImageParts"></div>
+
+          <label for="vehicle_model">Vehicle Model</label>
+          <select id="vehicle_model" name="vehicle_model"></select>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div>
+              <label for="owner_name">Owner / Claimant Name (for PDF)</label>
+              <input type="text" id="owner_name" placeholder="Optional" />
+            </div>
+            <div>
+              <label for="claim_number">Claim Number (for PDF)</label>
+              <input type="text" id="claim_number" placeholder="Auto-generated if blank" />
+            </div>
+          </div>
+
+          <label for="conf_threshold">Confidence Threshold</label>
+          <input type="number" id="conf_threshold" value="0.25" min="0.05" max="0.95" step="0.05" />
+
+          <div class="btn-row">
+            <button type="submit" id="submitBtn">Analyze Images</button>
+            <button type="button" id="pdfBtn" class="secondary" disabled>Download PDF Report</button>
+          </div>
+          <div id="errorBox" class="error"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <p id="previewHint" style="color: var(--muted); margin-top: 0;">Annotated image previews will appear here after analysis.</p>
+        <div id="previewGrid" class="preview-grid"></div>
+      </div>
+    </div>
+
+    <div id="resultsCard" class="card" style="display: none;">
+      <div class="summary">
+        <div class="stat">
+          <div class="stat-label">Images Analyzed</div>
+          <div class="stat-val" id="imgCount">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Raw Detections</div>
+          <div class="stat-val" id="detCount">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Unique Damaged Items</div>
+          <div class="stat-val" id="uniqueCount">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Recommended Total</div>
+          <div class="stat-val" id="totalCost">INR 0</div>
+        </div>
+      </div>
+      <div id="photoCheckBox" class="rc-status-box" style="margin-bottom: 1rem;"></div>
+      <div id="detList"></div>
+    </div>
+  </div>
+
+  <!-- Mismatch Confirmation Popup -->
+  <div id="mismatchModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>RC &amp; Vehicle Photo Mismatch Detected</h3>
+      <p style="color: var(--muted); font-size: 0.9rem; margin: 0;">
+        The uploaded vehicle images do not fully match the verified RC details:
+      </p>
+      <ul id="mismatchWarningsList"></ul>
+      <p style="color: var(--muted); font-size: 0.85rem; margin: 0;">
+        Do you still want to proceed with damage detection and insurance cost estimation?
+        All photo verification notes will still be recorded in the platform and PDF report.
+      </p>
+      <div class="btn-row">
+        <button type="button" id="modalCancelBtn" class="danger">Cancel / Change Photos</button>
+        <button type="button" id="modalProceedBtn" class="secondary">Allow &amp; Proceed Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MAX_IMAGES = 5;
+    const form = document.getElementById("predictForm");
+    const imagesInput = document.getElementById("images");
+    const perImageParts = document.getElementById("perImageParts");
+    const modelSelect = document.getElementById("vehicle_model");
+    const previewGrid = document.getElementById("previewGrid");
+    const previewHint = document.getElementById("previewHint");
+    const errorBox = document.getElementById("errorBox");
+    const submitBtn = document.getElementById("submitBtn");
+    const pdfBtn = document.getElementById("pdfBtn");
+
+    // Stage 1 RC elements
+    const rcImageInput = document.getElementById("rc_image");
+    const rcExtractBtn = document.getElementById("rcExtractBtn");
+    const rcVerifyBtn = document.getElementById("rcVerifyBtn");
+    const rcVehInput = document.getElementById("rc_vehicle_number");
+    const rcChsInput = document.getElementById("rc_chassis_number");
+    const rcStatusBox = document.getElementById("rcStatusBox");
+    const rcErrorBox = document.getElementById("rcErrorBox");
+
+    let availableParts = ["front_bumper", "rear_bumper", "left_door", "right_door", "hood", "fender", "headlight", "taillight", "side_mirror", "windshield"];
+    let selectedFiles = [];
+    let ocrExtractedVeh = null;
+    let ocrExtractedChs = null;
+    let isRcVerified = false;
+    let verifiedRcColor = null;
+    let userOverrideConfirmed = false;
+
+    async function loadMetadata() {
+      try {
+        const res = await fetch("/metadata");
+        const data = await res.json();
+        if (data.parts && data.parts.length) availableParts = data.parts;
+        (data.vehicle_models || ["swift"]).forEach((m) => {
+          const opt = document.createElement("option");
+          opt.value = m;
+          opt.textContent = m.toUpperCase();
+          if (m === "swift") opt.selected = true;
+          modelSelect.appendChild(opt);
+        });
+      } catch {
+        errorBox.textContent = "Failed to load metadata from /metadata.";
+      }
+    }
+
+    rcExtractBtn.addEventListener("click", async () => {
+      rcErrorBox.textContent = "";
+      const file = rcImageInput.files[0];
+      if (!file) {
+        rcErrorBox.textContent = "Please choose an RC image first.";
+        return;
+      }
+      rcExtractBtn.disabled = true;
+      rcExtractBtn.textContent = "Extracting OCR...";
+      try {
+        const fd = new FormData();
+        fd.append("image", file);
+        const res = await fetch("/rc/extract", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "RC OCR extraction failed");
+
+        const fields = data.extracted_fields || {};
+        ocrExtractedVeh = fields.vehicle_number || null;
+        ocrExtractedChs = fields.chassis_number || null;
+        if (fields.vehicle_number) rcVehInput.value = fields.vehicle_number;
+        if (fields.chassis_number) rcChsInput.value = fields.chassis_number;
+        if (fields.owner_name) document.getElementById("owner_name").value = fields.owner_name;
+        if (fields.cost_model_vehicle) {
+          const matchOpt = Array.from(modelSelect.options).find(o => o.value === fields.cost_model_vehicle);
+          if (matchOpt) matchOpt.selected = true;
+        }
+        rcStatusBox.style.display = "block";
+        rcStatusBox.innerHTML = `<span class="badge warning">OCR EXTRACTED</span> Confirm identifiers and click <b>Verify RC Against Database</b>.`;
+      } catch (err) {
+        rcErrorBox.textContent = err.message;
+      } finally {
+        rcExtractBtn.disabled = false;
+        rcExtractBtn.textContent = "Extract RC Fields (OCR)";
+      }
+    });
+
+    rcVerifyBtn.addEventListener("click", async () => {
+      rcErrorBox.textContent = "";
+      const veh = rcVehInput.value.trim();
+      const chs = rcChsInput.value.trim();
+      if (!veh || !chs) {
+        rcErrorBox.textContent = "Enter both Vehicle Reg. Number and Chassis Number.";
+        return;
+      }
+      rcVerifyBtn.disabled = true;
+      rcVerifyBtn.textContent = "Verifying...";
+      try {
+        const fd = new FormData();
+        fd.append("vehicle_number", veh);
+        fd.append("chassis_number", chs);
+        if (ocrExtractedVeh) fd.append("ocr_vehicle_number", ocrExtractedVeh);
+        if (ocrExtractedChs) fd.append("ocr_chassis_number", ocrExtractedChs);
+
+        const res = await fetch("/rc/verify", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "RC verification failed");
+
+        isRcVerified = Boolean(data.verified);
+        verifiedRcColor = data.vehicle?.color || null;
+        rcStatusBox.style.display = "block";
+        const badgeCls = data.verified ? "verified" : "failed";
+        let html = `<span class="badge ${badgeCls}">${data.status}</span> ${data.message}`;
+        if (data.reconciliation?.user_input_differs_from_ocr) {
+          html += `<div style="color: var(--medium); margin-top:0.35rem;">Warning: Confirmed input differs from OCR (${data.reconciliation.discrepancies.join(", ")}).</div>`;
+        }
+        if (data.vehicle) {
+          html += `<div style="color: var(--muted); margin-top:0.35rem;">Owner: <b>${data.vehicle.owner_name}</b> | Vehicle: <b>${data.vehicle.brand} ${data.vehicle.model}</b> (${data.vehicle.color})</div>`;
+          document.getElementById("owner_name").value = data.vehicle.owner_name;
+          if (data.cost_model_vehicle) {
+            const matchOpt = Array.from(modelSelect.options).find(o => o.value === data.cost_model_vehicle);
+            if (matchOpt) matchOpt.selected = true;
+          }
+        }
+        rcStatusBox.innerHTML = html;
+      } catch (err) {
+        rcErrorBox.textContent = err.message;
+      } finally {
+        rcVerifyBtn.disabled = false;
+        rcVerifyBtn.textContent = "Verify RC Against Database";
+      }
+    });
+
+    imagesInput.addEventListener("change", () => {
+      errorBox.textContent = "";
+      perImageParts.innerHTML = "";
+      const files = Array.from(imagesInput.files || []);
+      if (files.length > MAX_IMAGES) {
+        errorBox.textContent = `Maximum ${MAX_IMAGES} images allowed. Only the first ${MAX_IMAGES} will be used.`;
+        selectedFiles = files.slice(0, MAX_IMAGES);
+      } else {
+        selectedFiles = files;
+      }
+      pdfBtn.disabled = true;
+      userOverrideConfirmed = false;
+
+      selectedFiles.forEach((file, idx) => {
+        const row = document.createElement("div");
+        row.className = "per-image-row";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = `${idx + 1}. ${file.name}`;
+        nameSpan.style.overflow = "hidden";
+        nameSpan.style.textOverflow = "ellipsis";
+        nameSpan.style.whiteSpace = "nowrap";
+
+        const sel = document.createElement("select");
+        sel.className = "part-select";
+        availableParts.forEach((p) => {
+          const opt = document.createElement("option");
+          opt.value = p;
+          opt.textContent = p.replaceAll("_", " ");
+          if (p === "front_bumper") opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        row.appendChild(nameSpan);
+        row.appendChild(sel);
+        perImageParts.appendChild(row);
+      });
+    });
+
+    function buildBatchFormData(includePdfMeta = false) {
+      const fd = new FormData();
+      const partSelects = document.querySelectorAll(".part-select");
+      selectedFiles.forEach((file, idx) => {
+        fd.append("images", file);
+        fd.append("parts", partSelects[idx]?.value || "front_bumper");
+      });
+      fd.append("vehicle_model", modelSelect.value);
+      fd.append("conf_threshold", document.getElementById("conf_threshold").value);
+      if (isRcVerified) {
+        const veh = rcVehInput.value.trim();
+        if (veh) fd.append("rc_vehicle_number", veh);
+        if (verifiedRcColor) fd.append("rc_color", verifiedRcColor);
+        fd.append("user_override_confirmed", String(userOverrideConfirmed));
+      }
+      if (includePdfMeta) {
+        const owner = document.getElementById("owner_name").value.trim();
+        const claim = document.getElementById("claim_number").value.trim();
+        const veh = rcVehInput.value.trim();
+        const chs = rcChsInput.value.trim();
+        if (owner) fd.append("owner_name", owner);
+        if (claim) fd.append("claim_number", claim);
+        if (veh) fd.append("vehicle_number", veh);
+        if (chs) fd.append("chassis_number", chs);
+        if (verifiedRcColor) fd.append("rc_color", verifiedRcColor);
+        fd.append("rc_verified", String(isRcVerified));
+      }
+      return fd;
+    }
+
+    function renderAnnotatedPreview(file, imgResult) {
+      const box = document.createElement("div");
+      box.className = "preview-box";
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const cap = document.createElement("div");
+      cap.className = "preview-caption";
+      cap.textContent = `${imgResult.filename} (${imgResult.num_detections} detections)`;
+
+      const img = new Image();
+      img.onload = () => {
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        ctx.drawImage(img, 0, 0);
+        const colors = { low: "#22c55e", medium: "#f59e0b", high: "#ef4444" };
+        ctx.lineWidth = Math.max(2, Math.round(canvas.width / 220));
+        ctx.font = `bold ${Math.max(14, Math.round(canvas.width / 42))}px sans-serif`;
+        (imgResult.detections || []).forEach((d) => {
+          const [x1, y1, x2, y2] = d.bbox;
+          const color = colors[d.severity] || "#38bdf8";
+          ctx.strokeStyle = color;
+          ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+          const label = `${d.class_name} ${(d.confidence * 100).toFixed(0)}%`;
+          const tw = ctx.measureText(label).width;
+          const bh = Math.max(20, Math.round(canvas.width / 35));
+          ctx.fillStyle = color;
+          ctx.fillRect(x1, Math.max(0, y1 - bh), tw + 10, bh);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(label, x1 + 5, Math.max(bh - 5, y1 - 5));
+        });
+      };
+      img.src = URL.createObjectURL(file);
+
+      box.appendChild(canvas);
+      box.appendChild(cap);
+      previewGrid.appendChild(box);
+    }
+
+    const mismatchModal = document.getElementById("mismatchModal");
+    const mismatchWarningsList = document.getElementById("mismatchWarningsList");
+    const modalCancelBtn = document.getElementById("modalCancelBtn");
+    const modalProceedBtn = document.getElementById("modalProceedBtn");
+
+    function askMismatchConfirmation(warnings) {
+      mismatchWarningsList.innerHTML = "";
+      (warnings || []).forEach((w) => {
+        const li = document.createElement("li");
+        li.textContent = w;
+        mismatchWarningsList.appendChild(li);
+      });
+      mismatchModal.style.display = "flex";
+      return new Promise((resolve) => {
+        const onCancel = () => {
+          cleanup();
+          resolve(false);
+        };
+        const onProceed = () => {
+          cleanup();
+          resolve(true);
+        };
+        const cleanup = () => {
+          mismatchModal.style.display = "none";
+          modalCancelBtn.removeEventListener("click", onCancel);
+          modalProceedBtn.removeEventListener("click", onProceed);
+        };
+        modalCancelBtn.addEventListener("click", onCancel);
+        modalProceedBtn.addEventListener("click", onProceed);
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedFiles.length) return;
+      errorBox.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Checking Photos...";
+      pdfBtn.disabled = true;
+      userOverrideConfirmed = false;
+
+      try {
+        if (isRcVerified) {
+          const checkFd = new FormData();
+          const partSelects = document.querySelectorAll(".part-select");
+          selectedFiles.forEach((file, idx) => {
+            checkFd.append("images", file);
+            checkFd.append("parts", partSelects[idx]?.value || "front_bumper");
+          });
+          const veh = rcVehInput.value.trim();
+          if (veh) checkFd.append("rc_vehicle_number", veh);
+          if (verifiedRcColor) checkFd.append("rc_color", verifiedRcColor);
+
+          const checkRes = await fetch("/rc/check-photos", { method: "POST", body: checkFd });
+          const checkData = await checkRes.json();
+          if (!checkRes.ok) throw new Error(checkData.detail || "Photo verification pre-check failed");
+
+          if (checkData.review_required) {
+            const allowed = await askMismatchConfirmation(checkData.warnings);
+            if (!allowed) {
+              errorBox.textContent = "Analysis cancelled due to RC & photo mismatch. Please upload matching photos or allow override.";
+              return;
+            }
+            userOverrideConfirmed = true;
+          }
+        }
+
+        submitBtn.textContent = "Analyzing...";
+        const res = await fetch("/predict-batch", { method: "POST", body: buildBatchFormData(false) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Batch prediction failed");
+
+        previewHint.style.display = "none";
+        previewGrid.innerHTML = "";
+        (data.per_image || []).forEach((imgRes, idx) => {
+          if (selectedFiles[idx]) renderAnnotatedPreview(selectedFiles[idx], imgRes);
+        });
+
+        document.getElementById("imgCount").textContent = data.total_images;
+        document.getElementById("detCount").textContent = data.total_detections;
+        document.getElementById("uniqueCount").textContent = data.unique_damaged_items;
+        document.getElementById("totalCost").textContent = `INR ${Number(data.total_estimated_cost).toLocaleString()}`;
+
+        const photoCheckBox = document.getElementById("photoCheckBox");
+        const pv = data.photo_verification;
+        if (pv && pv.status !== "SKIPPED") {
+          const pvCls = pv.status === "VERIFIED" ? "verified" : "warning";
+          const overrideNote = pv.review_required && pv.user_override_confirmed ? " (ALLOWED BY USER)" : "";
+          let pvHtml = `<span class="badge ${pvCls}">PHOTO CHECK: ${pv.status}${overrideNote}</span> `;
+          pvHtml += pv.plate_matched
+            ? `Plate matched (${(pv.plate_matched_images || []).join(", ")}).`
+            : `No matching plate found.`;
+          if (pv.warnings && pv.warnings.length) {
+            pvHtml += `<div style="color: var(--medium); margin-top: 0.35rem;">${pv.warnings.join(" | ")}</div>`;
+          }
+          photoCheckBox.innerHTML = pvHtml;
+          photoCheckBox.style.display = "block";
+        } else {
+          photoCheckBox.style.display = "none";
+        }
+
+        const detList = document.getElementById("detList");
+        detList.innerHTML = "";
+        const items = data.deduplicated_items || [];
+        if (!items.length) {
+          detList.innerHTML = `<p style="color: var(--muted);">No vehicle damage detected across the uploaded images.</p>`;
+        } else {
+          items.forEach((d, idx) => {
+            const c = d.cost_estimate;
+            detList.innerHTML += `
+              <div class="det-item">
+                <strong>#${idx + 1} ${d.part.replaceAll("_", " ").toUpperCase()} &mdash; ${d.class_name.replaceAll("_", " ").toUpperCase()}</strong>
+                <span class="badge ${d.severity}">${d.severity} (${d.severity_score})</span>
+                <span style="float:right; font-weight:700;">INR ${c.total_cost.toLocaleString()}</span>
+                <div style="color: var(--muted); font-size: 0.85rem; margin-top: 0.35rem;">
+                  Source: ${d.source_image} | Confidence: ${(d.confidence * 100).toFixed(1)}% | Method: ${c.method}
+                  <br/>Breakdown &mdash; Part: INR ${c.breakdown.part_cost}, Labor: INR ${c.breakdown.labor_cost}, Paint: INR ${c.breakdown.paint_cost}
+                </div>
+              </div>`;
+          });
+        }
+        document.getElementById("resultsCard").style.display = "block";
+        pdfBtn.disabled = false;
+      } catch (err) {
+        errorBox.textContent = err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Analyze Images";
+      }
+    });
+
+    pdfBtn.addEventListener("click", async () => {
+      if (!selectedFiles.length) return;
+      errorBox.textContent = "";
+      pdfBtn.disabled = true;
+      pdfBtn.textContent = "Generating PDF...";
+      try {
+        const res = await fetch("/report/pdf", { method: "POST", body: buildBatchFormData(true) });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || "PDF generation failed");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "vehicle_damage_insurance_report.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        errorBox.textContent = err.message;
+      } finally {
+        pdfBtn.disabled = false;
+        pdfBtn.textContent = "Download PDF Report";
+      }
+    });
+
+    loadMetadata();
+  </script>
+</body>
+</html>

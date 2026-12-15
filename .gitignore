@@ -1,0 +1,29 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Node / React frontend builds & uploads (RC-Verification-Module-main)
+node_modules/
+RC-Verification-Module-main/frontend/build/
+RC-Verification-Module-main/backend/uploads/*
+!RC-Verification-Module-main/backend/uploads/.gitkeep
+
+# Local docs / notes
+FASTAPI_WEB_APP_GUIDE.md
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

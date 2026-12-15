@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes rc-badge-breathe {
+  0%, 100% {
+    box-shadow: 0 10px 15px -3px rgb(59 130 246 / 0.25),
+      0 4px 6px -4px rgb(59 130 246 / 0.25),
+      0 0 0 0 rgb(96 165 250 / 0);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 10px 15px -3px rgb(59 130 246 / 0.35),
+      0 4px 6px -4px rgb(59 130 246 / 0.35),
+      0 0 24px 7px rgb(96 165 250 / 0.32);
+    transform: scale(1.035);
+  }
+}
+
+.rc-breathing-badge {
+  animation: rc-badge-breathe 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-breathing-badge {
+    animation: none;
+  }
+}
+
+@keyframes ui-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ui-entrance {
+  animation: ui-fade-up 420ms ease-out both;
+}
+
+.ui-panel {
+  animation: ui-fade-up 420ms ease-out both;
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.ui-panel:hover {
+  transform: translateY(-2px);
+}
+
+.ui-hover-lift {
+  transition: transform 220ms ease, border-color 220ms ease, background-color 220ms ease;
+}
+
+.ui-hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-entrance,
+  .ui-panel {
+    animation: none;
+    transition: none;
+  }
+
+  .ui-panel:hover,
+  .ui-hover-lift:hover {
+    transform: none;
+  }
+}
